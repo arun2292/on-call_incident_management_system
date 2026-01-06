@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import authAxios from '../utils/auth';
 import './Dashboard.css';
-
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 function Dashboard() {
   const [stats, setStats] = useState({
@@ -23,8 +21,8 @@ function Dashboard() {
   const fetchDashboardData = async () => {
     try {
       const [incidentsRes, schedulesRes] = await Promise.all([
-        axios.get(`${API_BASE}/incidents`),
-        axios.get(`${API_BASE}/schedules`)
+        authAxios.get('/incidents'),
+        authAxios.get('/schedules')
       ]);
 
       const incidents = incidentsRes.data;

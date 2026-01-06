@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import authAxios from '../utils/auth';
 import './Incidents.css';
-
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 function Incidents() {
   const [incidents, setIncidents] = useState([]);
@@ -28,8 +26,8 @@ function Incidents() {
   const fetchData = async () => {
     try {
       const [incidentsRes, schedulesRes] = await Promise.all([
-        axios.get(`${API_BASE}/incidents`),
-        axios.get(`${API_BASE}/schedules`)
+        authAxios.get('/incidents'),
+        authAxios.get('/schedules')
       ]);
       setIncidents(incidentsRes.data.sort((a, b) => 
         new Date(b.triggeredAt) - new Date(a.triggeredAt)
@@ -57,7 +55,7 @@ function Incidents() {
     setSuccess('');
 
     try {
-      await axios.post(`${API_BASE}/incidents`, formData);
+      await authAxios.post('/incidents', formData);
       setSuccess('Incident created successfully!');
       setFormData({
         title: '',
@@ -74,7 +72,7 @@ function Incidents() {
 
   const handleAcknowledge = async (incidentId) => {
     try {
-      await axios.patch(`${API_BASE}/incidents/${incidentId}/acknowledge`);
+      await authAxios.patch(`/incidents/${incidentId}/acknowledge`);
       fetchData();
     } catch (error) {
       setError(error.response?.data?.error || 'Failed to acknowledge incident');
@@ -83,7 +81,7 @@ function Incidents() {
 
   const handleResolve = async (incidentId) => {
     try {
-      await axios.patch(`${API_BASE}/incidents/${incidentId}/resolve`);
+      await authAxios.patch(`/incidents/${incidentId}/resolve`);
       fetchData();
     } catch (error) {
       setError(error.response?.data?.error || 'Failed to resolve incident');
@@ -92,7 +90,7 @@ function Incidents() {
 
   const handleEscalate = async (incidentId) => {
     try {
-      await axios.post(`${API_BASE}/incidents/${incidentId}/escalate`);
+      await authAxios.post(`/incidents/${incidentId}/escalate`);
       fetchData();
     } catch (error) {
       setError(error.response?.data?.error || 'Failed to escalate incident');

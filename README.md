@@ -1,6 +1,7 @@
 # On-Call Incident Management System
 
-An on-call incident management system that allows teams to define on-call schedules, trigger incidents, and notify the appropriate responders. This system demonstrates core incident response workflow similar to tools like PagerDuty.
+This is an on-call incident management system that allows teams to define on-call schedules, trigger incidents, and notify the appropriate responders. This system demonstrates core incident response workflow similar to tools like PagerDuty.
+
 
 ## Features
 
@@ -20,23 +21,17 @@ An on-call incident management system that allows teams to define on-call schedu
 - Escalation support with configurable timeouts
 - Multiple escalation levels
 - Manual escalation capability
-- Automatic escalation checking (runs every minute)
+- Automatic escalation checking
 
 
 ## Architecture
 
-┌─────────────┐         ┌──────────────┐         ┌─────────────┐
-│   React     │         │   Express    │         │  In-Memory  │
-│  Frontend   │ ◄─────► │   Backend    │ ◄─────► │   Storage   │
-│             │         │              │         │  (Maps)     │
-└─────────────┘         └──────────────┘         └─────────────┘
-                              │
-                              │
-                        ┌─────▼─────┐
-                        │Escalation │
-                        │  Checker  │
-                        │  (Timer)  │
-                        └───────────┘
+
+**Key Components**:
+- **Frontend**: React app with authentication UI
+- **Backend**: Express API with JWT authentication middleware
+- **Database**: PostgreSQL for persistent data storage
+- **Queue**: Bull queue with Redis for real-time escalations
 
 
 ### Data Models
@@ -80,90 +75,223 @@ An on-call incident management system that allows teams to define on-call schedu
 
 ### API Endpoints
 
-#### Users
+#### Authentication (Public)
+- `POST /api/auth/register` - Register a new user
+- `POST /api/auth/login` - Login and get JWT token
+- `GET /api/auth/me` - Get current user profile (requires authentication)
+
+#### Users (Requires Authentication)
 - `GET /api/users` - Get all users
 - `POST /api/users` - Create a new user
 - `GET /api/users/:id` - Get a specific user
+- `PUT /api/users/:id` - Update a user
 
 #### Services
-- `GET /api/services` - Get all services
-- `POST /api/services` - Create a new service
+- `GET /api/services` - Get all services (optional auth)
+- `POST /api/services` - Create a new service (requires authentication)
 
 #### Schedules
-- `GET /api/schedules` - Get all schedules with current on-call info
-- `POST /api/schedules` - Create a new schedule
-- `GET /api/schedules/:id` - Get a specific schedule
-- `GET /api/schedules/:id/oncall` - Get current on-call user for a schedule
+- `GET /api/schedules` - Get all schedules with current on-call info (optional auth)
+- `POST /api/schedules` - Create a new schedule (requires authentication)
+- `GET /api/schedules/:id` - Get a specific schedule (optional auth)
+- `GET /api/schedules/:id/oncall` - Get current on-call user for a schedule (optional auth)
 
 #### Incidents
-- `GET /api/incidents` - Get all incidents
-- `POST /api/incidents` - Create/trigger a new incident
-- `GET /api/incidents/:id` - Get a specific incident
-- `PATCH /api/incidents/:id/acknowledge` - Acknowledge an incident
-- `PATCH /api/incidents/:id/resolve` - Resolve an incident
-- `POST /api/incidents/:id/escalate` - Manually escalate an incident
-
+- `GET /api/incidents` - Get all incidents (optional auth)
+- `POST /api/incidents` - Create/trigger a new incident (requires authentication)
+- `GET /api/incidents/:id` - Get a specific incident (optional auth)
+- `PATCH /api/incidents/:id/acknowledge` - Acknowledge an incident (requires authentication)
+- `PATCH /api/incidents/:id/resolve` - Resolve an incident (requires authentication)
+- `POST /api/incidents/:id/escalate` - Manually escalate an incident (requires authentication)
 
 
 ## Technology Stack
 
 ### Backend
-- Node.js - Runtime environment
-- Express - Web framework
-- UUID - Unique identifier generation
-- CORS - Cross-origin resource sharing
-- In-Memory Storage - JavaScript Maps for data persistence
+- **Node.js** - Runtime environment
+- **Express** - Web framework
+- **PostgreSQL** - Relational database for data persistence
+- **pg** - PostgreSQL client library
+- **JWT (jsonwebtoken)** - Token-based authentication
+- **bcrypt** - Password hashing
+- **Bull** - Job queue for real-time escalations
+- **Redis** - In-memory data store for Bull queue
+- **moment-timezone** - Timezone handling
+- **UUID** - Unique identifier generation
+- **CORS** - Cross-origin resource sharing
+- **dotenv** - Environment variable management
 
 ### Frontend
-- React - UI library
-- Axios - HTTP client
-- CSS3 - Styling
+- **React** - UI library
+- **Axios** - HTTP client with authentication interceptors
+- **CSS3** - Styling
 
 ## Setup Instructions
 
 ### Prerequisites
-- Node.js (v14 or higher)
-- npm (v6 or higher)
+- **Node.js** (v14 or higher)
+- **npm** (v6 or higher)
+- **PostgreSQL** (v12 or higher) - Database server
+- **Redis** (v6 or higher) - For Bull queue (optional but recommended)
+
+### Database Setup
+
+1. **Install PostgreSQL** (if not already installed)
+   - Windows: Download from https://www.postgresql.org/download/windows/
+
+2. **Create Database**
+   ```bash
+   # Connect to PostgreSQL
+   psql -U postgres
+   
+   # Create database
+   CREATE DATABASE oncall_incident_db;
+   
+   # Exit psql
+   \q
+   ```
+
+3. **Run Database Schema**
+   ```bash
+   cd backend
+   npm run db:setup
+   ```
+   Or manually:
+   ```bash
+   psql -U postgres -d oncall_incident_db -f database/schema.sql
+   ```
+
+### Redis Setup (Optional but Recommended)
+
+1. **Install Redis**
+   - Windows: Download from https://redis.io/download or use WSL
+
+2. **Start Redis**
+   ```bash
+   redis-server
+   ```
+
+### Environment Configuration
+
+1. **Create `.env` file in `backend/` directory**
+   ```bash
+   cd backend
+   cp .env.example .env
+   ```
+
+2. **Edit `.env` file with your configuration**:
+   ```env
+   # Database
+   DB_HOST=localhost
+   DB_PORT=5432
+   DB_NAME=oncall_incident_db
+   DB_USER=postgres
+   DB_PASSWORD=your_postgres_password
+   
+   # JWT Secret (CHANGE THIS!)
+   JWT_SECRET=your-super-secret-jwt-key-change-in-production
+   
+   # Redis
+   REDIS_HOST=localhost
+   REDIS_PORT=6379
+   
+   ```
 
 ### Installation
 
-1. **navigate to the project directory**
+1. **Navigate to the project directory**
+   ```bash
+   cd "On-Call Incident Management System"
+   ```
 
-   cd "ONCALL INCIDENT MANAGEMENT SYSTEM"
-   
-2. **Install dependencies for both backend and frontend**
-
-   # Install backend dependencies
+2. **Install backend dependencies**
+   ```bash
    cd backend
    npm install
-   
-   # Install frontend dependencies
+   ```
+
+3. **Install frontend dependencies**
+   ```bash
    cd ../frontend
    npm install
-   
-
-3. **Start the backend server**
-   
-   cd backend
-   npm start
-   
-   The backend will run on `http://localhost:5000`
-
-4. **Start the frontend application** (in a new terminal)
-   
-   cd frontend
-   npm start
-   
-   The frontend will run on `http://localhost:3000` and automatically open in your browser.
+   ```
 
 ### Running the Application
 
-1. Start the backend server first (port 5000)
-2. Start the frontend application (port 3000)
-3. Open `http://localhost:3000` in your browser
+1. **Start PostgreSQL** (if not running as a service)
+   ```bash
+   # Windows: Start PostgreSQL service
+   ```
+
+2. **Start Redis** (if using Bull queue)
+   ```bash
+   redis-server
+   ```
+
+3. **Start the backend server** (in one terminal)
+   ```bash
+   cd backend
+   npm start
+   ```
+   The backend will run on `http://localhost:5000`
+
+4. **Start the frontend application** (in another terminal)
+   ```bash
+   cd frontend
+   npm start
+   ```
+   The frontend will run on `http://localhost:3000` and automatically open in your browser.
+
+5. **First Time Setup**
+   - Register a new user account through the login page
+   - The first user can be created with admin role (modify registration endpoint if needed)
+   - Or create users through the API/UI after logging in
+
+### Notes
+
+- **Without Redis**: The system will work but escalations will fall back to polling
+- **Database**: All data persists in PostgreSQL, so it survives server restarts
+- **Authentication**: You must register/login before accessing most features
+
+## Deployment to Render
+
+This project is ready for deployment to Render cloud platform. The project includes:
+
+-  Environment variable templates
+-  Database setup scripts
+-  Production-ready build configurations
+
+### Quick Deploy Steps
+
+1. **Push to GitHub**
+   ```bash
+   git add .
+   git commit -m "Deploy to Render"
+   git push origin main
+   ```
+
+2. **Deploy on Render**
+   
+3. **Set Environment Variables**
+   - Database credentials (auto-set from PostgreSQL service)
+   - Redis credentials (auto-set from Redis service)
+   - `JWT_SECRET` (generate: `openssl rand -hex 32`)
+   - Optional: SendGrid and Twilio credentials
+
+4. **Run Database Schema**
+   - Use Render Shell: `npm run db:setup`
+   - Or connect via psql and run `database/schema.sql`
 
 
 
+### Render Services Required
+
+1. **PostgreSQL Database** - Data persistence
+2. **Redis Instance** - Bull queue for escalations
+3. **Web Service** - Backend API
+4. **Static Site** - Frontend React app
+
+### Environment Variables Reference
 ## Example Workflows
 
 ### 1. Creating an On-Call Schedule
@@ -210,147 +338,141 @@ An on-call incident management system that allows teams to define on-call schedu
 - Each escalation is logged in the incident's escalation history
 
 
+##  Implemented Improvements
 
-## Key Design 
+### 1. Database Integration (PostgreSQL)
+**Status**:  **COMPLETED**
 
-### 1. In-Memory Storage
-**Decision**: Use JavaScript Maps instead of a database.
+- **PostgreSQL Database**: Replaced in-memory storage with PostgreSQL for persistent data storage
+- **Database Schema**: Comprehensive schema with proper relationships, indexes, and constraints
+- **Tables Created**:
+  - `users` - User accounts with authentication fields
+  - `services` - Service definitions
+  - `schedules` - On-call schedules
+  - `schedule_rotations` - Rotation entries with timezone support
+  - `escalation_levels` - Escalation policy configuration
+  - `incidents` - Incident records
+  - `escalation_history` - Escalation event tracking
+  - `notifications` - Notification delivery records
+- **Connection Pooling**: Efficient database connection management using `pg` library
+- **Transaction Support**: ACID-compliant operations for data integrity
 
-**Rationale**: 
-- Simplifies setup and deployment
-- No external dependencies
-- Sufficient for demonstration purposes
-- Data persists for the lifetime of the server process
+**Explanation**: 
+- Migrated from in-memory Maps to PostgreSQL for data persistence
+- Used connection pooling to handle concurrent requests efficiently
+- Implemented proper database schema with foreign keys and indexes for performance
+- All data now persists across server restarts
 
-**Trade-off**: Data is lost on server restart. For production, this would need a persistent database.
+### 2. Real-Time Escalation (Bull Queue)
+**Status**:  **COMPLETED**
 
-### 2. Time-Based On-Call Resolution
-**Decision**: Calculate current on-call by checking if current time falls within rotation periods.
+- **Bull Queue**: Implemented job queue system using Bull with Redis backend
+- **Precise Timing**: Escalations are scheduled as delayed jobs with exact timing (no polling)
+- **Job Management**: 
+  - Automatic escalation scheduling when incidents are created
+  - Job cancellation when incidents are acknowledged/resolved
+  - Retry logic for failed escalations
+- **Redis Integration**: Uses Redis for job queue storage and coordination
 
-**Rationale**:
-- Simple and straightforward
-- Easy to understand and debug
-- Supports multiple overlapping rotations
+**Explanation**:
+- Replaced the 1-minute polling interval with Bull queue for real-time escalations
+- Each escalation is scheduled as a delayed job with precise timing
+- When an incident is acknowledged/resolved, pending escalation jobs are cancelled
+- This ensures escalations happen exactly when needed, not with up to 1-minute delays
 
-**Trade-off**: Requires timezone handling in production. Currently uses UTC.
+### 3. Notification Integration
+**Status**:  **COMPLETED**
 
-### 3. Escalation Timer
-**Decision**: Run escalation checks every minute via `setInterval`.
+- **Email Notifications**: Integrated SendGrid for email delivery
+- **SMS Notifications**: Integrated Twilio for SMS delivery
+- **Fallback Mode**: System gracefully falls back to console logging if services aren't configured
+- **Notification Tracking**: All notifications are stored in the database with status (sent/failed)
+- **Multi-Channel**: Supports both email and SMS notifications simultaneously
 
-**Rationale**:
-- Simple implementation
-- Good enough for demonstration
-- Avoids complex event scheduling
+**Explanation**:
+- Integrated SendGrid API for email notifications (HTML emails with incident details)
+- Integrated Twilio API for SMS notifications (concise text messages)
+- If API keys aren't configured, the system logs notifications to console (useful for development)
+- All notification attempts are recorded in the database for audit purposes
 
-**Trade-off**: Not real-time (up to 1 minute delay). Production would use job queues or event scheduling.
+### 4. Authentication & Authorization (JWT)
+**Status**:  **COMPLETED**
 
-### 4. Notification Mocking
-**Decision**: Log notifications to console instead of sending real emails/SMS.
+- **JWT Authentication**: Secure token-based authentication
+- **User Registration/Login**: Complete authentication flow with password hashing (bcrypt)
+- **Protected Endpoints**: All API endpoints require authentication
+- **Frontend Integration**: Login/Register pages with token management
 
-**Rationale**:
-- No external service dependencies
-- Easy to test and verify
-- Clear demonstration of notification flow
+**Explanation**:
+- Implemented JWT (JSON Web Tokens) for stateless authentication
+- Passwords are hashed using bcrypt with salt rounds
+- Three roles: Admin (full access), Manager (can manage users), User (standard access)
+- Frontend stores JWT token and includes it in all API requests
+- Middleware checks authentication and authorization on protected routes
 
-**Trade-off**: Not production-ready. Would need integration with email/SMS providers.
+### 5. Timezone Support
+**Status**:  **COMPLETED**
 
-### 5. State Machine for Incidents
-**Decision**: Simple state transitions: `triggered` → `acknowledged` → `resolved`.
+- **Moment-Timezone**: Using moment-timezone library for timezone handling
+- **User Timezones**: Each user can have their own timezone preference
+- **Schedule Timezones**: Schedules and rotations support timezone specification
+- **Automatic Conversion**: Times are stored in UTC and converted to user's timezone for display
+- **Timezone Validation**: Validates timezone strings before storing
 
-**Rationale**:
-- Clear and unambiguous
-- Covers core use cases
-- Easy to extend
+**Explanation**:
+- All times are stored in UTC in the database (standard practice)
+- Users can set their timezone preference (e.g., "Asia/Kolkata")
+- When displaying times or checking on-call status, times are converted to the appropriate timezone
+- Schedule rotations can specify their timezone, and the system correctly determines who's on-call based on local time
 
-**Trade-off**: Doesn't support more complex workflows like reassignment or cancellation.
-
-### 6. Frontend Architecture
-**Decision**: Simple React components with direct API calls, no state management library.
-
-**Rationale**:
-- Minimal complexity
-- Easy to understand
-- Sufficient for the scope
-
-**Trade-off**: Could benefit from state management for larger applications.
-
-
-
-## Known Limitations
-
-1. **Data Persistence**: All data is lost when the server restarts. No database persistence.
-
-2. **Timezone Handling**: All times are stored and compared in UTC. No timezone conversion for users.
-
-3. **Escalation Timing**: Escalation checks run every minute, not in real-time. There can be up to a 1-minute delay.
-
-4. **Notification Delivery**: Notifications are only logged to console. No actual email/SMS delivery.
-
-5. **Concurrent Incident Handling**: No locking mechanism for incident state changes. Race conditions possible with concurrent requests.
-
-6. **Schedule Overlaps**: No validation for overlapping rotation periods in the same schedule.
-
-7. **User Authentication**: No authentication or authorization. Anyone can access all endpoints.
-
-8. **Rate Limiting**: No rate limiting on API endpoints.
-
-9. **Error Handling**: Basic error handling. No comprehensive error recovery.
-
-10. **Incident Deduplication**: No mechanism to prevent duplicate incidents for the same issue.
-
-
-
-## Future Improvements
-
-### High Priority
-1. **Database Integration**: Replace in-memory storage with PostgreSQL or MongoDB for persistence.
-
-2. **Real-Time Escalation**: Use job queues (Bull, Agenda.js) or event scheduling for precise escalation timing.
-
-3. **Notification Integration**: Integrate with email (SendGrid, AWS SES) and SMS (Twilio) providers.
-
-4. **Authentication & Authorization**: Add user authentication (JWT) and role-based access control.
-
-5. **Timezone Support**: Proper timezone handling for schedules and incidents.
 
 ### Medium Priority
-6. **Incident Deduplication**: Implement deduplication logic to prevent duplicate incidents.
+1. **Incident Deduplication**: Implement deduplication logic to prevent duplicate incidents.
 
-7. **Schedule Validation**: Add validation for rotation overlaps and gaps.
+2. **Schedule Validation**: Add validation for rotation overlaps and gaps.
 
-8. **Metrics & Analytics**: 
+3. **Metrics & Analytics**: 
    - Mean Time to Acknowledge (MTTA)
    - Mean Time to Resolve (MTTR)
    - Incident frequency
    - On-call load distribution
 
-9. **Schedule Overrides**: Allow temporary overrides for holidays or special circumstances.
+4. **Schedule Overrides**: Allow temporary overrides for holidays or special circumstances.
 
-10. **Webhooks**: Support webhook integrations for external systems.
+5. **Webhooks**: Support webhook integrations for external systems.
 
 ### Low Priority
-11. **UI/UX Enhancements**: 
+1. **UI/UX Enhancements**: 
     - Real-time updates via WebSockets
     - Better mobile responsiveness
     - Dark mode
     - Incident filtering and search
 
-12. **Testing**: Comprehensive unit and integration tests.
-
-13. **API Versioning**: Support for API versioning as the system evolves.
-
-14. **Documentation**: OpenAPI/Swagger documentation for the API.
-
-15. **Deployment**: Docker containerization and deployment guides.
+2. **Testing**: Comprehensive unit and integration tests.
 
 
 
 ## Project Structure
 
+```
 ONCALL INCIDENT MANAGEMENT SYSTEM/
 ├── backend/
-│   ├── server.js          # Express server and API endpoints
-│   └── package.json        # Backend dependencies
+│   ├── server.js                    # Express server and API endpoints
+│   ├── package.json                 # Backend dependencies
+│   ├── .env.example                 # Environment variables template
+│   ├── config/
+│   │   └── database.js              # PostgreSQL connection and query helpers
+│   ├── middleware/
+│   │   └── auth.js                  # JWT authentication 
+│   ├── services/
+│   │   ├── notificationService.js  
+│   │   └── escalationQueue.js      # Bull queue for real-time escalations
+│   ├── utils/
+│   │   └── timezone.js             # Timezone handling utilities
+│   └── database/
+│       ├── schema.sql               # PostgreSQL database schema
+│       ├── seed.sql                 
+│       └── setup.js                 # Database setup script
 ├── frontend/
 │   ├── public/
 │   │   └── index.html
@@ -359,14 +481,19 @@ ONCALL INCIDENT MANAGEMENT SYSTEM/
 │   │   │   ├── Dashboard.js
 │   │   │   ├── Schedules.js
 │   │   │   ├── Incidents.js
-│   │   │   └── Users.js
+│   │   │   ├── Users.js
+│   │   │   ├── Login.js             # Authentication component
+│   │   │   └── *.css                # Component styles
+│   │   ├── utils/
+│   │   │   └── auth.js              # Authentication utilities and axios config
 │   │   ├── App.js
 │   │   ├── App.css
 │   │   ├── index.js
 │   │   └── index.css
-│   └── package.json        # Frontend dependencies
-├── README.md               # This file
-├── EXPERIENCE.md           # Development experience document
-└── package.json            # Root package.json with convenience scripts
+│   └── package.json                 # Frontend dependencies
+├── README.md                         # This file
+├── EXPERIENCE.md                     # Development setup & run document
+└── package.json                      # Root package.json with scripts
+```
 
 

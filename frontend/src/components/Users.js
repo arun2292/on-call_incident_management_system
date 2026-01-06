@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import authAxios from '../utils/auth';
 import './Users.css';
-
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 function Users() {
   const [users, setUsers] = useState([]);
@@ -23,7 +21,7 @@ function Users() {
 
   const fetchUsers = async () => {
     try {
-      const response = await axios.get(`${API_BASE}/users`);
+      const response = await authAxios.get('/users');
       setUsers(response.data);
       setLoading(false);
     } catch (error) {
@@ -49,11 +47,11 @@ function Users() {
     try {
       if (editingUserId) {
         // Update existing user
-        await axios.put(`${API_BASE}/users/${editingUserId}`, formData);
+        await authAxios.put(`/users/${editingUserId}`, formData);
         setSuccess('User updated successfully!');
       } else {
         // Create new user
-        await axios.post(`${API_BASE}/users`, formData);
+        await authAxios.post('/users', formData);
         setSuccess('User created successfully!');
       }
       setFormData({

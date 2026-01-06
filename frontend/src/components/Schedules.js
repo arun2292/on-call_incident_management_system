@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import authAxios from '../utils/auth';
 import './Schedules.css';
-
-const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 function Schedules() {
   const [schedules, setSchedules] = useState([]);
@@ -25,9 +23,9 @@ function Schedules() {
   const fetchData = async () => {
     try {
       const [schedulesRes, servicesRes, usersRes] = await Promise.all([
-        axios.get(`${API_BASE}/schedules`),
-        axios.get(`${API_BASE}/services`),
-        axios.get(`${API_BASE}/users`)
+        authAxios.get('/schedules'),
+        authAxios.get('/services'),
+        authAxios.get('/users')
       ]);
       setSchedules(schedulesRes.data);
       setServices(servicesRes.data);
@@ -74,7 +72,7 @@ function Schedules() {
     setSuccess('');
 
     try {
-      await axios.post(`${API_BASE}/schedules`, formData);
+      await authAxios.post('/schedules', formData);
       setSuccess('Schedule created successfully!');
       setFormData({
         name: '',
